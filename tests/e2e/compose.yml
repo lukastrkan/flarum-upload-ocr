@@ -1,0 +1,42 @@
+# End-to-end test stack, driven by run.sh. Not for production use.
+services:
+  mariadb:
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: flarum
+      MARIADB_USER: flarum
+      MARIADB_PASSWORD: flarum
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect"]
+      interval: 2s
+      retries: 30
+
+  manticore:
+    image: manticoresearch/manticore:latest
+
+  # Fake Ollama: answers /api/chat with a fixed transcription.
+  ollama:
+    image: ${FLARUM_IMAGE:-gitea.ltrk.dev/lukas/flarum:latest}
+    platform: linux/amd64
+    entrypoint: ["php", "-S", "0.0.0.0:11434", "/stub/ollama-stub.php"]
+    volumes:
+      - ./ollama-stub.php:/stub/ollama-stub.php:ro
+
+  flarum:
+    image: ${FLARUM_IMAGE:-gitea.ltrk.dev/lukas/flarum:latest}
+    platform: linux/amd64
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      DB_HOST: mariadb
+      DB_PASS: flarum
+      FORUM_URL: http://localhost:8888
+      FLARUM_ADMIN_USER: admin
+      FLARUM_ADMIN_PASS: adminadmin123
+      FLARUM_ADMIN_MAIL: admin@example.com
+      OCR_OLLAMA_URL: http://ollama:11434
+      MANTICORE_HOST: manticore
+    volumes:
+      - ../..:/ext:ro

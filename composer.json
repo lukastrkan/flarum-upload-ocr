@@ -1,0 +1,27 @@
+{
+    "name": "lukastrkan/flarum-upload-ocr",
+    "description": "Makes the text of fof/upload attachments (PDFs, scans, photos) searchable, via pdftotext and OCR through Ollama.",
+    "type": "flarum-extension",
+    "license": "MIT",
+    "require": {
+        "flarum/core": "^2.0.0",
+        "fof/upload": "^2.0.0",
+        "symfony/process": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "LukasTrkan\\FlarumUploadOcr\\": "src/"
+        }
+    },
+    "extra": {
+        "flarum-extension": {
+            "title": "Upload OCR Search",
+            "category": "feature",
+            "icon": {
+                "name": "fas fa-file-magnifying-glass",
+                "backgroundColor": "#2b6cb0",
+                "color": "#fff"
+            }
+        }
+    }
+}
