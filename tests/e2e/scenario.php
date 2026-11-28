@@ -217,6 +217,13 @@ $pdo->prepare('REPLACE INTO settings (`key`, `value`) VALUES (?, ?)')->execute([
 ])]);
 $pdo->exec('DELETE FROM upload_ocr_texts');
 
+// Before any upload, so the background OCR job has nothing to race the test's own runs for.
+// The job runs in the background; the scheduler then calls schedule:finish.
+flarum('schedule:finish no-such-event 0');
+$scheduled = flarum('schedule:run');
+check(str_contains($scheduled, 'upload-ocr:index') && !str_contains($scheduled, 'not defined'), 'schedule:run starts the OCR job without errors');
+sleep(3); // let the background job (nothing to do yet) release its lock
+
 file_put_contents('/tmp/smlouva.pdf', pdf());
 
 // 3000x2000 landscape JPEG tagged EXIF Orientation 6 ("rotate 90° clockwise"), as phones

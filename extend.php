@@ -9,6 +9,7 @@ use Flarum\Post\Post;
 use Flarum\Search\Database\DatabaseSearchDriver;
 use FoF\Upload\File;
 use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\ScheduleFinishCommand;
 use LukasTrkan\FlarumUploadOcr\IndexCommand;
 use LukasTrkan\FlarumUploadOcr\Manticore;
 use LukasTrkan\FlarumUploadOcr\Search\FulltextFilter;
@@ -17,6 +18,9 @@ return [
     (new Extend\Console())
         ->command(IndexCommand::class)
         ->command(Manticore\RebuildCommand::class)
+        // runInBackground() below makes the scheduler call `schedule:finish` when the
+        // job exits; Flarum registers Laravel's schedule:run/list but not this one.
+        ->command(ScheduleFinishCommand::class)
         // Polling instead of a WasSaved listener: no queue (Redis) needed, OCR never
         // runs inside an upload request, and files attached later are picked up too.
         // Overlap is prevented by a lock inside the command (it also covers manual runs).
