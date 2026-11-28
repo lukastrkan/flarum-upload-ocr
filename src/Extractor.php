@@ -4,6 +4,7 @@ namespace LukasTrkan\FlarumUploadOcr;
 
 use FoF\Upload\File;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ClientException;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
@@ -31,8 +32,11 @@ class Extractor
         protected string $ollamaUrl,
         protected string $model,
         protected int $maxOcrPages,
+        /** Seconds per page. A dense page can take many minutes on CPU-only Ollama. */
+        protected int $timeout = 900,
         protected ?Client $http = null,
     ) {
+        $this->ollamaUrl = rtrim($ollamaUrl, '/');
         $this->http ??= new Client();
     }
 
@@ -130,8 +134,8 @@ class Extractor
     {
         // Request shape from the model card: thinking off, empty prompt (the model's
         // built-in system prompt does the work), one page per request.
-        $response = $this->http->post(rtrim($this->ollamaUrl, '/').'/api/chat', [
-            'timeout' => 900,
+        $request = fn () => $this->http->post($this->ollamaUrl.'/api/chat', [
+            'timeout' => $this->timeout,
             'json' => [
                 'model' => $this->model,
                 'stream' => false,
@@ -140,6 +144,17 @@ class Extractor
                 'options' => ['num_ctx' => 32768, 'num_predict' => 24576],
             ],
         ]);
+
+        try {
+            $response = $request();
+        } catch (ClientException $e) {
+            if ($e->getResponse()->getStatusCode() !== 404) {
+                throw $e;
+            }
+            // Model not pulled yet (fresh Ollama volume): fetch it once, then retry.
+            $this->http->post($this->ollamaUrl.'/api/pull', ['timeout' => 3600, 'json' => ['model' => $this->model, 'stream' => false]]);
+            $response = $request();
+        }
 
         $content = json_decode((string) $response->getBody(), true)['message']['content'] ?? null;
         if (!is_string($content)) {

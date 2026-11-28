@@ -57,7 +57,7 @@ It uses about 60 MB of RAM for a forum-sized index. Manticore advises against ne
 
 - Flarum 2, fof/upload 2, MySQL or MariaDB. On SQLite, PostgreSQL or CJK search mode, search works as in core and attachments are not matched.
 - `pdftotext` and `pdftoppm` from poppler-utils (`apk add poppler-utils`).
-- A running Ollama with the model pulled: `ollama pull llamaindex/ocria-1`.
+- A running Ollama. A GPU is optional: on CPU it is slower but runs in the background. A missing model is pulled on the first OCR request.
 - The Flarum scheduler running (`php flarum schedule:run` every minute).
 
 ## Configuration (environment variables)
@@ -67,6 +67,7 @@ It uses about 60 MB of RAM for a forum-sized index. Manticore advises against ne
 | `OCR_OLLAMA_URL` | *(empty, OCR disabled)* | e.g. `http://ollama:11434` |
 | `OCR_MODEL` | `llamaindex/ocria-1` | |
 | `OCR_MAX_PAGES` | `20` | Maximum scanned pages OCR'd per PDF. Text-layer pages are not counted. |
+| `OCR_TIMEOUT` | `900` | Seconds per page. Raise it for CPU-only Ollama and dense pages. |
 | `MANTICORE_HOST` | *(empty, MariaDB search)* | e.g. `manticore`. Must also reach PHP-FPM (`env[...]` in the pool config). |
 | `MANTICORE_PORT` | `9306` | MySQL protocol port |
 | `MANTICORE_TABLE_PREFIX` | `flarum_` | Tables `<prefix>posts` and `<prefix>attachments` |
