@@ -98,6 +98,11 @@ class Client
         }
     }
 
+    public function count(string $table): int
+    {
+        return (int) $this->query('SELECT COUNT(*) FROM '.$this->table($table))->fetchColumn();
+    }
+
     public function tablesExist(): bool
     {
         $existing = $this->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);

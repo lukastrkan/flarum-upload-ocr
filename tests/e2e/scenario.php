@@ -38,6 +38,16 @@ function api(string $method, string $path, ?string $auth, mixed $body = null): a
     return json_decode($raw, true) ?? [];
 }
 
+/** HTTP status only, for requests that are expected to fail. */
+function status(string $method, string $path, ?string $auth): int
+{
+    $ch = curl_init(API.$path);
+    curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_HTTPHEADER => $auth ? ["Authorization: $auth"] : [], CURLOPT_RETURNTRANSFER => true]);
+    curl_exec($ch);
+
+    return curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+}
+
 function search(string $q, ?string $auth): array
 {
     $result = api('GET', '/discussions?filter[q]='.urlencode($q), $auth);
@@ -284,6 +294,18 @@ check(sameSet(search('smlouvy', ADMIN), ['Nájem bytu', 'Diskuze s PDF']), 'Czec
 check(sameSet(search('smlouvě', ADMIN), ['Nájem bytu', 'Diskuze s PDF']), 'Czech inflection: "smlouvě" finds them too');
 check(search('najemni smlouva', ADMIN) === ['Nájem bytu'], 'no diacritics, two words');
 check(sameSet(search('slonodokumet', ADMIN), ['Diskuze s fotkou', 'Diskuze s PDF']), 'typo tolerance in attachment text');
+
+echo "admin stats\n";
+$stats = api('GET', '/upload-ocr/stats', ADMIN);
+check($stats['ocr']['files'] == ['eligible' => 3, 'done' => 2, 'retrying' => 0, 'givenUp' => 1, 'pending' => 0], 'file counts: '.json_encode($stats['ocr']['files']));
+check($stats['ocr']['configured'] && $stats['ocr']['ollama']['reachable'] && $stats['ocr']['ollama']['modelPulled'] === false, 'Ollama reachable, model reported as not in /api/tags (the stub has none)');
+check($stats['ocr']['ocrPages'] === 2 && $stats['ocr']['secondsPerPage'] !== null && $stats['ocr']['slowestSecondsPerPage'] >= $stats['ocr']['secondsPerPage'], 'timing: 2 OCR pages (PDF page 2 + photo)');
+check(count($stats['ocr']['failures']) === 1 && $stats['ocr']['failures'][0]['givenUp'] && str_contains($stats['ocr']['failures'][0]['error'], 'PHP_MEMORY_LIMIT'), 'the given-up file is listed with its error');
+check($stats['search']['engine'] === 'manticore' && $stats['search']['manticore']['posts'] === 4 && $stats['search']['manticore']['attachments'] === 2, 'Manticore counts: '.json_encode($stats['search']['manticore']));
+check($stats['scheduler']['lastRunAt'] !== null, 'scheduler last run is known');
+check(status('GET', '/upload-ocr/stats', null) >= 400 && status('POST', '/upload-ocr/retry', null) >= 400, 'stats and retry are admin-only');
+check(api('POST', '/upload-ocr/retry', ADMIN)['reset'] === 1, 'retry resets the given-up file');
+check(api('GET', '/upload-ocr/stats', ADMIN)['ocr']['files']['pending'] === 1, '...which is pending again');
 
 file_put_contents(STATE, json_encode(['pdfId' => $pdfId, 'pdfCode' => $pdfCode, 'najem' => $najem]));
 echo "all checks passed\n";

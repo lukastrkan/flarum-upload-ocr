@@ -1,0 +1,36 @@
+lukastrkan-upload-ocr:
+  admin:
+    stats:
+      refresh: Refresh
+      never: never
+      scheduler_stale: "The scheduler last ran {ago}. Without it neither OCR nor the search index update; check that `php flarum schedule:run` runs every minute."
+      scheduler_never: "The scheduler hasn't run yet (or the cache was cleared). If this doesn't go away within a minute, check that `php flarum schedule:run` runs; without it neither OCR nor the search index update."
+      ocr_title: Attachment OCR
+      ocr_not_configured: "OCR is off: OCR_OLLAMA_URL is not set."
+      ollama: Ollama
+      model_not_pulled: "(model not pulled yet; it is pulled on the first OCR request)"
+      files_done: Done
+      files_pending: Pending
+      files_retrying: Failed, will retry
+      files_given_up: Given up
+      ocr_pages: Pages OCR'd
+      seconds_per_page: Average per page
+      slowest_page: Slowest page
+      timeout: OCR_TIMEOUT
+      timeout_too_low: "The slowest page took {slowest} s, close to OCR_TIMEOUT. Raise it to at least {recommended} s."
+      last_extracted: "Last file processed {ago}."
+      failures_title: Recent failures
+      file: File
+      attempts: Attempts
+      error: Error
+      when: When
+      given_up: "{attempts} (given up)"
+      retry: Retry failed files
+      retry_done: "{count, plural, one {# file} other {# files}} will be retried on the next scheduler run."
+      search_title: Search
+      search_database: "Search uses MariaDB fulltext (MANTICORE_HOST is not set): exact word forms only."
+      search_manticore: "searches with Czech inflection and typo tolerance."
+      search_fallback: "is unreachable; search currently uses MariaDB (exact word forms only)."
+      indexed_posts: Posts indexed
+      indexed_attachments: Posts with attachments
+      last_rebuild: "Index last rebuilt {ago} (it rebuilds itself nightly at 04:00)."

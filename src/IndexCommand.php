@@ -9,6 +9,7 @@ use LukasTrkan\FlarumUploadOcr\Manticore\PostIndexer;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Throwable;
 
@@ -20,15 +21,42 @@ class IndexCommand extends Command
 
     protected $description = 'Extract text from fof/upload attachments so discussion search can find it.';
 
-    /** A file that failed this many times is left alone until re-run with --file. */
-    protected const MAX_ATTEMPTS = 3;
+    /** A file that failed this many times is left alone until re-run with --file (or "retry" in the admin). */
+    public const MAX_ATTEMPTS = 3;
+
+    /** @return array{url: string, model: string, maxPages: int, timeout: int} */
+    public static function config(): array
+    {
+        return [
+            'url' => (string) getenv('OCR_OLLAMA_URL'),
+            'model' => getenv('OCR_MODEL') ?: 'llamaindex/ocria-1',
+            'maxPages' => (int) (getenv('OCR_MAX_PAGES') ?: 20),
+            'timeout' => (int) (getenv('OCR_TIMEOUT') ?: 900),
+        ];
+    }
+
+    /** Files OCR applies to: a supported type, attached to a post (media-library-only files are never searchable). */
+    public static function eligible(): EloquentBuilder
+    {
+        return File::query()
+            ->whereIn('type', Extractor::MIME_TYPES)
+            ->whereExists(fn (Builder $q) => $q->from('fof_upload_file_posts')->whereColumn('fof_upload_file_posts.file_id', 'fof_upload_files.id'));
+    }
+
+    /** Eligible files not done and not given up. */
+    public static function pending(): EloquentBuilder
+    {
+        return self::eligible()->whereNotExists(fn (Builder $q) => $q->from('upload_ocr_texts')
+            ->whereColumn('upload_ocr_texts.file_id', 'fof_upload_files.id')
+            ->where(fn (Builder $q) => $q->where('status', 'done')->orWhere('attempts', '>=', self::MAX_ATTEMPTS)));
+    }
 
     /** Seconds after which a run stops starting new files (a CPU-only backfill can take days). */
     protected const RUN_BUDGET = 3600;
 
     public function handle(ConnectionInterface $db, FileReader $reader, Repository $cache, PostIndexer $posts): int
     {
-        $ollamaUrl = (string) getenv('OCR_OLLAMA_URL');
+        $ollamaUrl = self::config()['url'];
         if ($ollamaUrl === '') {
             // Runs every minute from the scheduler; stay quiet when OCR isn't configured.
             $this->output->isVerbose() && $this->info('OCR_OLLAMA_URL is not set, nothing to do.');
@@ -58,31 +86,16 @@ class IndexCommand extends Command
 
     protected function index(ConnectionInterface $db, FileReader $reader, PostIndexer $posts, string $ollamaUrl): void
     {
-        $extractor = new Extractor(
-            $reader,
-            $ollamaUrl,
-            getenv('OCR_MODEL') ?: 'llamaindex/ocria-1',
-            (int) (getenv('OCR_MAX_PAGES') ?: 20),
-            (int) (getenv('OCR_TIMEOUT') ?: 900),
-        );
+        $config = self::config();
+        $extractor = new Extractor($reader, $ollamaUrl, $config['model'], $config['maxPages'], $config['timeout']);
         $runStarted = microtime(true);
 
         $ids = array_map('intval', $this->option('file'));
 
-        $query = File::query()
-            ->whereIn('type', Extractor::MIME_TYPES)
-            ->orderBy('id');
-
-        if ($ids) {
-            $query->whereIn('id', $ids);
-        } else {
-            $query
-                // Only files in posts are searchable; media-library-only files would waste OCR time.
-                ->whereExists(fn (Builder $q) => $q->from('fof_upload_file_posts')->whereColumn('fof_upload_file_posts.file_id', 'fof_upload_files.id'))
-                ->whereNotExists(fn (Builder $q) => $q->from('upload_ocr_texts')
-                    ->whereColumn('upload_ocr_texts.file_id', 'fof_upload_files.id')
-                    ->where(fn (Builder $q) => $q->where('status', 'done')->orWhere('attempts', '>=', self::MAX_ATTEMPTS)));
-        }
+        $query = $ids
+            ? File::query()->whereIn('type', Extractor::MIME_TYPES)->whereIn('id', $ids)
+            : self::pending();
+        $query->orderBy('id');
 
         if ($limit = (int) $this->option('limit')) {
             $query->limit($limit);
@@ -100,16 +113,19 @@ class IndexCommand extends Command
 
             try {
                 $text = $extractor->extract($file);
+                $seconds = microtime(true) - $started;
                 $row->updateOrInsert(['file_id' => $file->id], [
                     'content' => $text,
                     'status' => 'done',
                     'attempts' => $attempts,
                     'error' => null,
                     'extracted_at' => Carbon::now(),
+                    'ocr_pages' => $extractor->ocrPages,
+                    'duration_ms' => (int) round($seconds * 1000),
                 ]);
                 // Make the new text searchable in Manticore (no-op without MANTICORE_HOST).
                 $posts->save(CommentPost::query()->with('discussion')->whereIn('id', $file->posts()->pluck('posts.id'))->get()->all());
-                $this->info(sprintf('#%d %s: %d chars in %.1fs', $file->id, $file->base_name, mb_strlen($text), microtime(true) - $started));
+                $this->info(sprintf('#%d %s: %d chars, %d OCR pages in %.1fs', $file->id, $file->base_name, mb_strlen($text), $extractor->ocrPages, $seconds));
             } catch (Throwable $e) {
                 $row->updateOrInsert(['file_id' => $file->id], [
                     'status' => 'failed',

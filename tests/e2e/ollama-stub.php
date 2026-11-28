@@ -9,6 +9,12 @@ const PULLED = '/tmp/stub-model-pulled';
 $request = json_decode(file_get_contents('php://input'), true);
 header('Content-Type: application/json');
 
+if ($_SERVER['REQUEST_URI'] === '/api/tags') {
+    echo json_encode(['models' => []]); // what the admin stats see: nothing "pulled" here
+
+    return;
+}
+
 if ($_SERVER['REQUEST_URI'] === '/api/pull') {
     touch(PULLED);
     echo json_encode(['status' => 'success']);

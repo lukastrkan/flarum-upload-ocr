@@ -18,7 +18,7 @@
             "title": "Upload OCR Search",
             "category": "feature",
             "icon": {
-                "name": "fas fa-file-magnifying-glass",
+                "name": "fas fa-search",
                 "backgroundColor": "#2b6cb0",
                 "color": "#fff"
             }

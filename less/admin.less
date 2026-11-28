@@ -1,0 +1,83 @@
+.UploadOcrStats {
+  padding: 20px 0;
+
+  &-toolbar {
+    margin-bottom: 15px;
+  }
+
+  &-section {
+    margin-bottom: 30px;
+
+    h3 {
+      margin-bottom: 10px;
+    }
+  }
+
+  &-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+    margin: 15px 0;
+  }
+
+  &-tile {
+    padding: 12px 15px;
+    border-radius: @border-radius;
+    background: var(--control-bg);
+
+    &--warn {
+      background: var(--alert-bg);
+      color: var(--alert-color);
+    }
+  }
+
+  &-value {
+    font-size: 22px;
+    font-weight: bold;
+
+    small {
+      font-size: 13px;
+      font-weight: normal;
+      opacity: 0.7;
+    }
+  }
+
+  &-label {
+    font-size: 12px;
+    opacity: 0.8;
+  }
+
+  &-status {
+    font-weight: bold;
+
+    &--ok {
+      color: var(--success-color, #2e7d32);
+    }
+
+    &--down {
+      color: var(--danger-color, #c62828);
+    }
+  }
+
+  &-error {
+    display: block;
+    margin-top: 5px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 12px;
+  }
+
+  &-table {
+    width: 100%;
+    margin-bottom: 10px;
+    border-collapse: collapse;
+
+    th,
+    td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--control-bg);
+      text-align: left;
+      vertical-align: top;
+    }
+  }
+}

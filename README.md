@@ -74,6 +74,19 @@ It uses about 60 MB of RAM for a forum-sized index. Manticore advises against ne
 
 Photos larger than about 13 MP need more than 128M of PHP memory to decode. Raise `memory_limit` if the error says so.
 
+The admin stats page reads these variables in PHP-FPM. FPM clears the environment by default, so pass them through in the pool config (`env[OCR_OLLAMA_URL] = $OCR_OLLAMA_URL`, and so on).
+
+## Admin page
+
+The extension's page in the admin shows:
+
+- **OCR:** files done, pending, failed and given up; pages OCR'd; average and slowest seconds per page.
+  - If the slowest page comes close to `OCR_TIMEOUT`, it shows a warning with a suggested value.
+- **Ollama:** whether it is reachable and has the model pulled.
+- **Recent failures** with their errors, and a button that retries them.
+- **Search:** whether Manticore is reachable, how many documents it holds, and when the index was last rebuilt.
+- A warning when the scheduler hasn't run recently.
+
 ## Commands
 
 ```sh

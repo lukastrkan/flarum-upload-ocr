@@ -1,4 +1,5 @@
 vendor/
+js/node_modules/
 composer.lock
 .env*
 .idea/

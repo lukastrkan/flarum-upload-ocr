@@ -25,9 +25,9 @@ dc exec -T flarum chown -R 991:991 /flarum/app/vendor /flarum/app/composer.json 
 flarum extension:enable fof-upload
 flarum extension:enable lukastrkan-upload-ocr
 
-# Images built before docker-flarum passed MANTICORE_* through to FPM.
-dc exec -T flarum grep -q MANTICORE_HOST /etc/php85/php-fpm.d/www.conf \
-  || { dc exec -T flarum sed -i '$a env[MANTICORE_HOST] = $MANTICORE_HOST' /etc/php85/php-fpm.d/www.conf; dc restart flarum; sleep 8; }
+# Images built before docker-flarum passed MANTICORE_* / OCR_* through to FPM.
+dc exec -T flarum grep -q OCR_OLLAMA_URL /etc/php85/php-fpm.d/www.conf \
+  || { dc exec -T flarum sed -i -e '$a env[MANTICORE_HOST] = $MANTICORE_HOST' -e '$a env[OCR_OLLAMA_URL] = $OCR_OLLAMA_URL' /etc/php85/php-fpm.d/www.conf; dc restart flarum; sleep 8; }
 flarum cache:clear
 
 # The scenario drives the indexer itself; a scheduled run in between would make it racy.

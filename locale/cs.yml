@@ -1,0 +1,36 @@
+lukastrkan-upload-ocr:
+  admin:
+    stats:
+      refresh: Obnovit
+      never: nikdy
+      scheduler_stale: "Plánovač naposledy běžel {ago}. Bez něj se OCR ani index hledání neaktualizují; ověřte, že běží `php flarum schedule:run` každou minutu."
+      scheduler_never: "Plánovač zatím neběžel (nebo byla smazána cache). Pokud tohle hlášení nezmizí do minuty, ověřte, že běží `php flarum schedule:run`; bez něj se OCR ani index hledání neaktualizují."
+      ocr_title: OCR příloh
+      ocr_not_configured: "OCR je vypnuté: není nastavena proměnná OCR_OLLAMA_URL."
+      ollama: Ollama
+      model_not_pulled: "(model zatím není stažený, stáhne se při prvním OCR)"
+      files_done: Hotovo
+      files_pending: Čeká
+      files_retrying: Chyba, zkusí se znovu
+      files_given_up: Vzdáno
+      ocr_pages: Stran přes OCR
+      seconds_per_page: Průměr na stranu
+      slowest_page: Nejpomalejší strana
+      timeout: OCR_TIMEOUT
+      timeout_too_low: "Nejpomalejší strana trvala {slowest} s, to je blízko limitu OCR_TIMEOUT. Doporučujeme ho zvýšit aspoň na {recommended} s."
+      last_extracted: "Poslední soubor zpracován {ago}."
+      failures_title: Poslední chyby
+      file: Soubor
+      attempts: Pokusy
+      error: Chyba
+      when: Kdy
+      given_up: "{attempts} (vzdáno)"
+      retry: Zkusit chybné soubory znovu
+      retry_done: "{count, plural, one {# soubor se} few {# soubory se} other {# souborů se}} zkusí znovu při dalším běhu plánovače."
+      search_title: Hledání
+      search_database: "Hledá se přes fulltext MariaDB (MANTICORE_HOST není nastaven): jen přesné tvary slov."
+      search_manticore: "hledá s českým skloňováním a tolerancí překlepů."
+      search_fallback: "je nedostupný, hledání teď běží přes MariaDB (jen přesné tvary slov)."
+      indexed_posts: Příspěvků v indexu
+      indexed_attachments: Příspěvků s přílohami
+      last_rebuild: "Index naposledy přestavěn {ago} (sám se přestavuje každou noc ve 4:00)."

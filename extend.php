@@ -10,11 +10,23 @@ use Flarum\Search\Database\DatabaseSearchDriver;
 use FoF\Upload\File;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\ScheduleFinishCommand;
+use LukasTrkan\FlarumUploadOcr\Admin;
 use LukasTrkan\FlarumUploadOcr\IndexCommand;
 use LukasTrkan\FlarumUploadOcr\Manticore;
 use LukasTrkan\FlarumUploadOcr\Search\FulltextFilter;
 
 return [
+    // Admin page: OCR and search stats (the extension's page in the admin).
+    (new Extend\Frontend('admin'))
+        ->js(__DIR__.'/js/dist/admin.js')
+        ->css(__DIR__.'/less/admin.less'),
+
+    new Extend\Locales(__DIR__.'/locale'),
+
+    (new Extend\Routes('api'))
+        ->get('/upload-ocr/stats', 'upload-ocr.stats', Admin\StatsController::class)
+        ->post('/upload-ocr/retry', 'upload-ocr.retry', Admin\RetryController::class),
+
     (new Extend\Console())
         ->command(IndexCommand::class)
         ->command(Manticore\RebuildCommand::class)

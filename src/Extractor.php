@@ -40,8 +40,12 @@ class Extractor
         $this->http ??= new Client();
     }
 
+    /** Pages sent to the model by the last extract() (for timing stats). */
+    public int $ocrPages = 0;
+
     public function extract(File $file): string
     {
+        $this->ocrPages = 0;
         $stream = $this->reader->stream($file) ?? throw new RuntimeException('File could not be read from storage.');
 
         $dir = sys_get_temp_dir().'/upload-ocr-'.bin2hex(random_bytes(8));
@@ -132,6 +136,7 @@ class Extractor
 
     protected function ocr(string $png): string
     {
+        $this->ocrPages++;
         // Request shape from the model card: thinking off, empty prompt (the model's
         // built-in system prompt does the work), one page per request.
         $request = fn () => $this->http->post($this->ollamaUrl.'/api/chat', [
